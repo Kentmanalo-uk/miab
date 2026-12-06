@@ -35,6 +35,21 @@ service cloud.firestore {
         return !('senderId' in request.resource.data) || request.auth.uid == request.resource.data.senderId;
     }
 
+    // Keep MESSAGE_MAX_LENGTH in src/components/SendMessageForm.tsx in step.
+    function isValidContent(text) {
+      return text is string && text.size() > 0 && text.size() <= 5000;
+    }
+
+    // Matches what addMessage in src/lib/data.ts writes.
+    function isValidNewMessage(d) {
+      return d.keys().hasOnly(['id', 'content', 'recipient', 'timestamp', 'senderId', 'spotifyTrackId', 'openTimestamp'])
+        && isValidContent(d.content)
+        && d.recipient is string && d.recipient.size() > 0 && d.recipient.size() <= 50
+        && d.timestamp == request.time
+        && (!('spotifyTrackId' in d) || (d.spotifyTrackId is string && d.spotifyTrackId.size() <= 64))
+        && (!('openTimestamp' in d) || d.openTimestamp is timestamp);
+    }
+
     function isExistingSender() {
       return isSignedIn() && isExistingDoc() && request.auth.uid == resource.data.senderId;
     }
@@ -56,11 +71,20 @@ service cloud.firestore {
       allow get, list: if true;
       
       // Allow creation if the sender is valid (authenticated user matching their own UID)
-      // and the document ID is being set correctly.
-      allow create: if isSenderOnCreate() && request.resource.data.id == messageId;
+      // and the document ID is being set correctly. The shape is checked here
+      // too, because the form's own limits are only advisory: anyone can call
+      // Firestore directly, so without this a single write could carry a
+      // megabyte of text or arbitrary extra fields onto the public pages.
+      allow create: if isSenderOnCreate()
+        && request.resource.data.id == messageId
+        && isValidNewMessage(request.resource.data);
 
-      // Only the original sender (if they were logged in) can update their message.
-      allow update: if isExistingSender() && request.resource.data.senderId == resource.data.senderId;
+      // Only the original sender (if they were logged in) can update their
+      // message, and only its text (editMessage in src/lib/data.ts).
+      allow update: if isExistingSender()
+        && request.resource.data.senderId == resource.data.senderId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['content'])
+        && isValidContent(request.resource.data.content);
 
       // Only the original sender or an admin can delete.
       allow delete: if isExistingSender() || isAdmin();

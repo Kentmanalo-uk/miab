@@ -20,6 +20,7 @@ const FOOTER_LINKS = [
   { href: '/contact', label: 'Contact' },
   { href: '/privacy', label: 'Privacy' },
   { href: '/terms', label: 'Terms' },
+  { href: '/disclaimer', label: 'Disclaimer' },
 ];
 
 export function SiteFooter({

@@ -74,6 +74,62 @@ export function SendPageClient({ content }: { content: SiteContent }) {
               .
             </p>
           </section>
+
+          {/* Plain, server-rendered explanation of what sending actually does.
+              The form above is client-only, so without this the page a
+              first-time visitor (or a crawler) sees says almost nothing. */}
+          <section
+            aria-labelledby="before-you-send"
+            className="mt-12 space-y-4 rounded-20px border border-border bg-muted/30 p-6 text-sm leading-relaxed text-muted-foreground"
+          >
+            <h2 id="before-you-send" className="font-headline text-lg font-semibold text-foreground">
+              Before you send
+            </h2>
+            <ul className="list-disc space-y-2 pl-5">
+              <li>
+                <strong className="text-foreground">Your message is public.</strong>{' '}
+                Anyone can find it in{' '}
+                <Link href="/browse" className="underline hover:text-foreground">Browse</Link>{' '}
+                or by opening the bottle for the name you wrote. Write nothing you
+                would not want a stranger to read.
+              </li>
+              <li>
+                <strong className="text-foreground">Nobody is notified.</strong>{' '}
+                The name is just a label on the bottle. If you want a particular
+                person to see your message, copy the link you get after sending
+                and share it with them yourself.
+              </li>
+              <li>
+                <strong className="text-foreground">Your name is never shown.</strong>{' '}
+                No account is needed. Leave out details that would identify you
+                or anyone else, such as surnames, addresses, phone numbers or
+                workplaces.
+              </li>
+              <li>
+                <strong className="text-foreground">You can add extras.</strong>{' '}
+                Pick a date to turn your message into a time capsule that stays
+                sealed until that day. When song search is available, you can
+                also attach a song to play alongside it.
+              </li>
+              <li>
+                <strong className="text-foreground">Deleting later.</strong>{' '}
+                If you are signed in when you send, you can edit or delete the
+                message from your History. Otherwise nothing links it to you, so
+                you would need to{' '}
+                <Link href="/contact" className="underline hover:text-foreground">contact us</Link>{' '}
+                with the link to have it removed.
+              </li>
+              <li>
+                <strong className="text-foreground">Be kind.</strong>{' '}
+                Harassment, threats, hate speech, sharing someone&apos;s private
+                information, spam and advertising are removed. Each browser can
+                send a limited number of messages a day. The full rules are in
+                the{' '}
+                <Link href="/terms" className="underline hover:text-foreground">Terms of Service</Link>
+                .
+              </li>
+            </ul>
+          </section>
         </div>
       </main>
     </div>

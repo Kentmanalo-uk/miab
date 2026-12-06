@@ -115,7 +115,7 @@ export const getContent = cache(async (): Promise<SiteContent> => {
       homeHintImageLight: "https://i.ibb.co/rGWKNLgw/Gemini-Generated-Image-abs8y5abs8y5abs8.png",
       homeHintImageDark: "https://i.ibb.co/rGXHyCpy/wfn66enk.jpg",
       sendTitle: "Cast a Message into the Ocean",
-      sendSubtitle: "Your message will be delivered anonymously.",
+      sendSubtitle: "Your message is posted anonymously for anyone to read. Nothing is sent to the person you name.",
       sendRecipientLabel: "This letter is for:",
       sendRecipientPlaceholder: "e.g., Mike",
       sendMessageLabel: "Your Anonymous Message",

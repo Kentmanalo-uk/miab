@@ -3,7 +3,7 @@
 import { useEffect, type RefObject } from 'react';
 
 interface UseIntersectionObserverProps {
-  target: RefObject<Element>;
+  target: RefObject<Element | null>;
   onIntersect: () => void;
   threshold?: number;
   rootMargin?: string;

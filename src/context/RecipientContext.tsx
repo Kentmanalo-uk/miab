@@ -16,7 +16,7 @@ import { useDebounce } from '@/hooks/use-debounce';
  * that, SSR emits the full list, the client renders one batch, and React
  * reports a hydration mismatch.
  */
-export const BATCH_SIZE = 2;
+export const BATCH_SIZE = 12;
 
 interface RecipientContextType {
   recipients: Recipient[];

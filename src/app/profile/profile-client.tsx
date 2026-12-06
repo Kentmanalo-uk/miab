@@ -166,6 +166,16 @@ const NavLinks = memo(({ showHistory, onSignOut, onInstall }: { showHistory: boo
         <ChevronRight className="h-5 w-5 text-muted-foreground" />
       </div>
     </Link>
+    <Separator />
+    <Link href="/disclaimer" className="block p-3 transition-colors hover:bg-muted/50 rounded-30px">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <FileText className="h-5 w-5 text-muted-foreground" />
+          <span className="text-sm font-medium">Disclaimer</span>
+        </div>
+        <ChevronRight className="h-5 w-5 text-muted-foreground" />
+      </div>
+    </Link>
     {onSignOut && (
       <>
         <Separator />

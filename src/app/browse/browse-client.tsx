@@ -37,14 +37,15 @@ function RecipientCard({ recipient, content }: { recipient: Recipient, content: 
         <div className="relative h-40 w-40 transform transition-transform duration-200 group-hover:scale-110 group-hover:rotate-6">
           {defaultImage && <Image
             src={defaultImage}
-            alt="Bottle illustration"
+            alt={`Message bottle for ${recipient.name}`}
             width={160}
             height={160}
             className="h-40 w-40 object-contain"
           />}
           {hoverImage && <Image
             src={hoverImage}
-            alt="Glowing bottle illustration"
+            alt=""
+            aria-hidden="true"
             width={160}
             height={160}
             className="absolute inset-0 h-40 w-40 object-contain opacity-0 transition-opacity duration-300 group-hover:opacity-100"
@@ -115,7 +116,7 @@ export function BrowsePageClient({
       ? recipients
       : initialRecipients.slice(0, BATCH_SIZE);
 
-  const loadMoreRef = useRef(null);
+  const loadMoreRef = useRef<HTMLDivElement>(null);
   const debouncedSearchTerm = useDebounce(searchTerm, 300);
 
   useIntersectionObserver({
@@ -139,6 +140,20 @@ export function BrowsePageClient({
             <h1 className="font-headline text-3xl font-bold tracking-tighter sm:text-4xl">
               {content.browseTitle}
             </h1>
+            <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-muted-foreground">
+              Every bottle holds the anonymous messages people have written to
+              one name. Open one to read them, or search for a name you have in
+              mind. Some are time capsules that stay sealed until a chosen date.
+              Want to add your own?{' '}
+              <Link href="/send" className="underline hover:text-foreground">
+                Write a message
+              </Link>{' '}
+              or read our{' '}
+              <Link href="/guides" className="underline hover:text-foreground">
+                writing guides
+              </Link>
+              .
+            </p>
           </div>
           <div className="sticky top-0 z-10 py-4">
             <div className="relative mx-auto max-w-md">

@@ -30,7 +30,7 @@ export function BottomNav() {
         {navItems.map((item) => {
           let isActive: boolean;
           if (item.href === '/profile') {
-            isActive = ['/profile', '/history', '/about', '/settings', '/privacy', '/terms'].some((p) => pathname.startsWith(p));
+            isActive = ['/profile', '/history', '/about', '/settings', '/privacy', '/terms', '/disclaimer'].some((p) => pathname.startsWith(p));
           } else if (item.href === '/browse') {
             isActive = ['/browse', '/bottle', '/message'].some((p) => pathname.startsWith(p));
           } else if (item.href === '/') {

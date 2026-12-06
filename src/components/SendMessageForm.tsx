@@ -55,9 +55,12 @@ import { StoryPreview } from './StoryPreview';
 import { useDebounce } from '@/hooks/use-debounce';
 import { useFeatures } from '@/hooks/use-features';
 
+/** Must match isValidContent in firestore.rules, which enforces it server-side. */
+const MESSAGE_MAX_LENGTH = 5000;
+
 const FormSchema = z.object({
-  message: z.string().min(1, 'Message cannot be empty.'),
-  recipient: z.string().min(1, 'Recipient cannot be empty.').max(50, 'Recipient name is too long.'),
+  message: z.string().trim().min(1, 'Message cannot be empty.').max(MESSAGE_MAX_LENGTH, `Messages can be up to ${MESSAGE_MAX_LENGTH} characters.`),
+  recipient: z.string().trim().min(1, 'Recipient cannot be empty.').max(50, 'Recipient name is too long.'),
 });
 
 /** Shape returned by /api/spotify/search and /api/spotify/featured. */
@@ -364,6 +367,7 @@ export default function SendMessageForm({ content }: { content: SiteContent }) {
                 value={recipient}
                 onChange={(e) => setRecipient(e.target.value)}
                 placeholder={content.sendRecipientPlaceholder}
+                maxLength={50}
                 required
                 disabled={isPending || isUserLoading}
               />
@@ -380,6 +384,7 @@ export default function SendMessageForm({ content }: { content: SiteContent }) {
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder={content.sendMessagePlaceholder}
+                maxLength={MESSAGE_MAX_LENGTH}
                 rows={5}
                 required
                 disabled={isPending || isUserLoading}

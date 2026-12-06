@@ -114,6 +114,12 @@ export default function AboutPage() {
             <Link href="/privacy" className="underline hover:text-foreground">
               Privacy Policy
             </Link>
+            . The limits of what the site is responsible for, including the
+            messages visitors write and the advice in the guides, are covered in
+            the{' '}
+            <Link href="/disclaimer" className="underline hover:text-foreground">
+              Disclaimer
+            </Link>
             .
           </p>
         </div>

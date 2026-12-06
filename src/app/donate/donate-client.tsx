@@ -60,6 +60,33 @@ export default function DonatePage({ content }: { content: SiteContent }) {
               </Button>
             </CardFooter>
           </Card>
+
+          <section
+            aria-labelledby="where-it-goes"
+            className="mt-8 space-y-3 text-sm leading-relaxed text-muted-foreground"
+          >
+            <h2 id="where-it-goes" className="font-headline text-lg font-semibold text-foreground">
+              Where your support goes
+            </h2>
+            <p>
+              Message in a Bottle is built and run by one person. Writing,
+              reading and browsing messages are free, with no account required,
+              and they will stay that way whether or not you donate.
+            </p>
+            <p>
+              Keeping it online still costs money: web hosting, the domain name
+              and the database that stores every message. Ads help cover part
+              of that. Donations cover the rest and buy time to write new
+              guides and improve the site.
+            </p>
+            <p>
+              A donation is a voluntary gift. It does not unlock features or
+              give any say over other people&apos;s messages. Payments are
+              handled by PayPal, so this site never sees your card details. If
+              you cannot donate, sharing the site with someone who might need it
+              helps just as much.
+            </p>
+          </section>
         </div>
       </main>
     </div>
