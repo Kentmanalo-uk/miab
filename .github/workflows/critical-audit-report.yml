@@ -1,0 +1,32 @@
+name: Critical dependency audit report
+
+on:
+  workflow_dispatch:
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm install
+      - name: Print critical dependency paths
+        run: |
+          node <<'NODE'
+          const { execFileSync } = require('child_process');
+          const report = JSON.parse(execFileSync('npm', ['audit', '--json'], { encoding: 'utf8' }));
+          const critical = Object.entries(report.vulnerabilities || {})
+            .filter(([, item]) => item.severity === 'critical');
+          console.log(`CRITICAL_ROOTS=${critical.length}`);
+          for (const [name, item] of critical) {
+            console.log(`ROOT ${name} severity=${item.severity} direct=${item.isDirect} fix=${JSON.stringify(item.fixAvailable)}`);
+            console.log(`  via=${JSON.stringify(item.via)}`);
+            console.log(`  paths=${JSON.stringify(item.nodes)}`);
+          }
+          const advisories = report.metadata?.vulnerabilities || {};
+          console.log(`TOTALS=${JSON.stringify(advisories)}`);
+          NODE
