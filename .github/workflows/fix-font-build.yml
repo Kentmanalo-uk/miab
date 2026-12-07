@@ -1,0 +1,60 @@
+name: Make font loading build-safe
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  fix-fonts:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Remove build-time Google font loading
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          layout = Path('src/app/layout.tsx')
+          text = layout.read_text()
+
+          text = text.replace("import { Manrope, Playfair_Display, Abril_Fatface } from 'next/font/google';\n", '')
+          text = re.sub(
+              r"// ── Self-hosted fonts via next/font ─.*?\nconst abrilFatface = Abril_Fatface\(\{.*?\n\}\);\n\n",
+              '', text, flags=re.S
+          )
+          text = text.replace(
+              'className={`${manrope.variable} ${playfairDisplay.variable} ${abrilFatface.variable}`}',
+              'className="font-fallback"'
+          )
+          layout.write_text(text)
+
+          css = Path('src/app/globals.css')
+          styles = css.read_text()
+          fallback = '''\n.font-fallback {\n  --font-manrope: Arial, Helvetica, sans-serif;\n  --font-playfair: Georgia, "Times New Roman", serif;\n  --font-abril: Georgia, "Times New Roman", serif;\n}\n'''
+          if '.font-fallback {' not in styles:
+              styles += fallback
+          css.write_text(styles)
+          PY
+
+      - name: Validate production build
+        run: |
+          npm install
+          npm run build
+
+      - name: Commit validated font fix
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add src/app/layout.tsx src/app/globals.css
+          git commit -m "Make font loading independent of Google Fonts"
+          git push
