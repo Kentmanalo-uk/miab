@@ -16,9 +16,10 @@ jobs:
         run: npm install
       - name: Print critical dependency paths
         run: |
+          npm audit --json > audit-report.json || true
           node <<'NODE'
-          const { execFileSync } = require('child_process');
-          const report = JSON.parse(execFileSync('npm', ['audit', '--json'], { encoding: 'utf8' }));
+          const fs = require('fs');
+          const report = JSON.parse(fs.readFileSync('audit-report.json', 'utf8'));
           const critical = Object.entries(report.vulnerabilities || {})
             .filter(([, item]) => item.severity === 'critical');
           console.log(`CRITICAL_ROOTS=${critical.length}`);
@@ -27,6 +28,5 @@ jobs:
             console.log(`  via=${JSON.stringify(item.via)}`);
             console.log(`  paths=${JSON.stringify(item.nodes)}`);
           }
-          const advisories = report.metadata?.vulnerabilities || {};
-          console.log(`TOTALS=${JSON.stringify(advisories)}`);
+          console.log(`TOTALS=${JSON.stringify(report.metadata?.vulnerabilities || {})}`);
           NODE
