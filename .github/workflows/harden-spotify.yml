@@ -1,0 +1,48 @@
+name: Harden Spotify API error handling
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  harden:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Add bounded Spotify requests and safe fallbacks
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path('src/lib/spotify.ts')
+          s = p.read_text()
+          old = """export async function getAccessToken() {\n  if (accessToken && Date.now() < tokenExpiresAt) {"""
+          new = """const SPOTIFY_TIMEOUT_MS = 8000;\n\nfunction timeoutSignal(ms: number): AbortSignal {\n  return AbortSignal.timeout(ms);\n}\n\nexport async function getAccessToken() {\n  if (accessToken && Date.now() < tokenExpiresAt) {"""
+          if old not in s: raise SystemExit('token function anchor not found')
+          s = s.replace(old, new, 1)
+          s = s.replace("""    body: 'grant_type=client_credentials',\n    cache: 'no-store',\n  });""", """    body: 'grant_type=client_credentials',\n    cache: 'no-store',\n    signal: timeoutSignal(SPOTIFY_TIMEOUT_MS),\n  });""", 1)
+          s = s.replace("""  const response = await fetch(`https://api.spotify.com/v1/${path}`, {\n    headers: { Authorization: `Bearer ${token}` },\n    cache: 'no-store',\n  });""", """  const response = await fetch(`https://api.spotify.com/v1/${path}`, {\n    headers: { Authorization: `Bearer ${token}` },\n    cache: 'no-store',\n    signal: timeoutSignal(SPOTIFY_TIMEOUT_MS),\n  });""", 1)
+          p.write_text(s)
+
+          p = Path('src/app/api/spotify/search/route.ts')
+          s = p.read_text()
+          s = s.replace("""      return NextResponse.json(\n        { error: 'Failed to search tracks on Spotify.' },\n        { status: searchResponse.status }\n      );""", """      const response = NextResponse.json(\n        {\n          error: searchResponse.status === 403\n            ? 'Spotify rejected this server request temporarily. Please try again shortly.'\n            : 'Failed to search tracks on Spotify.',\n        },\n        { status: searchResponse.status === 403 ? 503 : searchResponse.status }\n      );\n      if (searchResponse.status === 403) response.headers.set('Retry-After', '60');\n      return response;""", 1)
+          p.write_text(s)
+          PY
+      - name: Validate production build
+        run: npm install && npm run build
+      - name: Commit validated source
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add src/lib/spotify.ts src/app/api/spotify/search/route.ts
+          git commit -m "Harden Spotify API error handling" || exit 0
+          git push
