@@ -35,6 +35,12 @@ function snippet(text: string, max = 200): string {
  * Retrieves a Spotify access token, refreshing it if necessary.
  * This is the single source of truth for the Spotify token.
  */
+const SPOTIFY_TIMEOUT_MS = 8000;
+
+function timeoutSignal(ms: number): AbortSignal {
+  return AbortSignal.timeout(ms);
+}
+
 export async function getAccessToken() {
   if (accessToken && Date.now() < tokenExpiresAt) {
     return accessToken;
@@ -61,6 +67,7 @@ export async function getAccessToken() {
     },
     body: 'grant_type=client_credentials',
     cache: 'no-store',
+    signal: timeoutSignal(SPOTIFY_TIMEOUT_MS),
   });
 
   const { json, text } = await readBody(response);
@@ -102,6 +109,7 @@ export async function spotifyGet(
   const response = await fetch(`https://api.spotify.com/v1/${path}`, {
     headers: { Authorization: `Bearer ${token}` },
     cache: 'no-store',
+    signal: timeoutSignal(SPOTIFY_TIMEOUT_MS),
   });
   const { json, text } = await readBody(response);
   return { ok: response.ok, status: response.status, json, text };

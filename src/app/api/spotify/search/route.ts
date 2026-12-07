@@ -58,10 +58,16 @@ export async function GET(request: NextRequest) {
         res.headers.set('X-Cache', 'STALE');
         return res;
       }
-      return NextResponse.json(
-        { error: 'Failed to search tracks on Spotify.' },
-        { status: searchResponse.status }
+      const response = NextResponse.json(
+        {
+          error: searchResponse.status === 403
+            ? 'Spotify rejected this server request temporarily. Please try again shortly.'
+            : 'Failed to search tracks on Spotify.',
+        },
+        { status: searchResponse.status === 403 ? 503 : searchResponse.status }
       );
+      if (searchResponse.status === 403) response.headers.set('Retry-After', '60');
+      return response;
     }
 
     const items: any[] = searchResponse.json?.tracks?.items ?? [];
