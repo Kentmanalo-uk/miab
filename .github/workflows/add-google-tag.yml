@@ -1,0 +1,51 @@
+name: Add Google tag globally
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  add-google-tag:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Add Google tag to root layout
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path('src/app/layout.tsx')
+          text = path.read_text()
+          marker = 'https://www.googletagmanager.com/gtm.js?id=GTM-57N8ZDVC'
+          if marker not in text:
+              snippet = '''        <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-57N8ZDVC"></script>
+          <script>
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+          </script>
+
+          '''
+              if '      <head>' not in text:
+                  raise SystemExit('Root head element not found')
+              text = text.replace('      <head>\n', '      <head>\n' + snippet, 1)
+              path.write_text(text)
+          else:
+              print('Google tag already present; no change needed')
+          PY
+
+      - name: Commit change
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/app/layout.tsx
+          if git diff --cached --quiet; then
+            echo "No change to commit"
+          else
+            git commit -m "Add Google tag globally"
+            git push
+          fi
