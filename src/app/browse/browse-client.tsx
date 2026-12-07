@@ -5,7 +5,15 @@ import { useEffect, useRef, useLayoutEffect, useState } from 'react';
 import { type Recipient } from '@/lib/data';
 import Link from 'next/link';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { Search } from 'lucide-react';
+import { Search, HelpCircle } from 'lucide-react';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import Image from 'next/image';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -136,24 +144,48 @@ export function BrowsePageClient({
     <div className="flex min-h-dvh flex-col">
       <main className="flex-1">
         <div className="container mx-auto max-w-2xl px-4 py-8 md:py-16">
-          <div className="text-center">
+          <div className="flex items-center justify-center gap-2 text-center">
             <h1 className="font-headline text-3xl font-bold tracking-tighter sm:text-4xl">
               {content.browseTitle}
             </h1>
-            <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-muted-foreground">
-              Every bottle holds the anonymous messages people have written to
-              one name. Open one to read them, or search for a name you have in
-              mind. Some are time capsules that stay sealed until a chosen date.
-              Want to add your own?{' '}
-              <Link href="/send" className="underline hover:text-foreground">
-                Write a message
-              </Link>{' '}
-              or read our{' '}
-              <Link href="/guides" className="underline hover:text-foreground">
-                writing guides
-              </Link>
-              .
-            </p>
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 rounded-full text-muted-foreground hover:text-foreground"
+                  aria-label="About browsing bottles"
+                  title="About browsing bottles"
+                >
+                  <HelpCircle className="h-5 w-5" />
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="w-[90vw] max-w-md">
+                <DialogHeader>
+                  <DialogTitle>{content.browseTitle}</DialogTitle>
+                  <DialogDescription>
+                    How bottles and anonymous messages work.
+                  </DialogDescription>
+                </DialogHeader>
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  Every bottle holds the anonymous messages people have written to
+                  one name. Open one to read them, or search for a name you have in
+                  mind. Some are time capsules that stay sealed until a chosen date.
+                </p>
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  Want to add your own?{' '}
+                  <Link href="/send" className="underline hover:text-foreground">
+                    Write a message
+                  </Link>{' '}
+                  or read our{' '}
+                  <Link href="/guides" className="underline hover:text-foreground">
+                    writing guides
+                  </Link>
+                  .
+                </p>
+              </DialogContent>
+            </Dialog>
           </div>
           <div className="sticky top-0 z-10 py-4">
             <div className="relative mx-auto max-w-md">
