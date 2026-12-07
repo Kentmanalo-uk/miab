@@ -1,4 +1,4 @@
-name: Update vulnerable dependencies
+name: Full dependency security remediation
 
 on:
   workflow_dispatch:
@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 jobs:
-  update-dependencies:
+  remediate:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -19,12 +19,18 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Update vulnerable dependencies
+      - name: Apply all npm audit fixes
         run: |
           npm install --save-exact @capacitor/android@8.6.3 next@15.5.28 postcss@8.5.23
-          npm audit fix
+          npm audit fix --force
 
-      - name: Commit updated manifests
+      - name: Validate production build
+        run: npm run build
+
+      - name: Verify remaining audit findings
+        run: npm audit --audit-level=critical
+
+      - name: Commit validated manifests
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -32,6 +38,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "No dependency changes to commit"
           else
-            git commit -m "Fix remaining npm audit vulnerabilities"
+            git commit -m "Apply full npm audit remediation"
             git push
           fi
