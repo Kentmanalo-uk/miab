@@ -1,7 +1,6 @@
 
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
-import { Manrope, Playfair_Display, Abril_Fatface } from 'next/font/google';
 import { Toaster } from '@/components/ui/toaster';
 import { ConsentProvider } from '@/components/ConsentProvider';
 import { ADSENSE_CLIENT_ID, siteConfig } from '@/lib/site-config';
@@ -14,32 +13,6 @@ import { BottomNav } from '@/components/BottomNav';
 import { MainLayout } from '@/components/MainLayout';
 import { GatedAnalytics } from '@/components/GatedAnalytics';
 import { CacheProvider } from '@/components/CacheProvider';
-
-// ── Self-hosted fonts via next/font ──────────────────────────────────────────
-// No external DNS lookup to fonts.googleapis.com, automatic font-display:swap,
-// fonts served from Vercel edge — better LCP.
-
-const manrope = Manrope({
-  subsets: ['latin'],
-  weight: ['300', '400', '700'],
-  variable: '--font-manrope',
-  display: 'swap',
-});
-
-const playfairDisplay = Playfair_Display({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800', '900'],
-  style: ['normal', 'italic'],
-  variable: '--font-playfair',
-  display: 'swap',
-});
-
-const abrilFatface = Abril_Fatface({
-  subsets: ['latin'],
-  weight: ['400'],
-  variable: '--font-abril',
-  display: 'swap',
-});
 
 export const metadata: Metadata = {
   title: {
@@ -128,7 +101,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${manrope.variable} ${playfairDisplay.variable} ${abrilFatface.variable}`}
+      className="font-fallback"
     >
       <head>
         {/* Viewport comes from the `viewport` export below; declaring it here

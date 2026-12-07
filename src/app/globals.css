@@ -112,3 +112,9 @@
         hsl(0 0% 20%) 24px);
   }
 }
+
+.font-fallback {
+  --font-manrope: Arial, Helvetica, sans-serif;
+  --font-playfair: Georgia, "Times New Roman", serif;
+  --font-abril: Georgia, "Times New Roman", serif;
+}
