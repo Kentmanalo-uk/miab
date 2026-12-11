@@ -32,6 +32,8 @@ export const READ_LIMIT = {
   userMessages: 50,
   /** Community reviews on /about. */
   reviews: 25,
+  /** Admin message filter: messages read per filter change. */
+  adminFilter: 200,
   /** Admin views. */
   feedback: 100,
 } as const;

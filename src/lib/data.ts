@@ -252,6 +252,79 @@ export async function getMessagesPaginated(
 }
 
 
+/**
+ * Admin filter: one bounded Firestore read that the admin page then narrows
+ * further in the browser.
+ *
+ * With a name prefix, Firestore selects by recipient (the cheap, precise part
+ * of "starts with e") and the date range is applied to the result. Without
+ * one, Firestore selects by date range, newest first. Doing both server-side
+ * would put range filters on two fields, which needs a composite index.
+ *
+ * Every document returned is a billed read, so this is capped at
+ * READ_LIMIT.adminFilter; `truncated` tells the page when the cap was hit so it
+ * can ask for a narrower filter.
+ */
+export async function getMessagesForAdminFilter({
+  prefix,
+  from,
+  to,
+}: {
+  prefix?: string;
+  from?: Date;
+  to?: Date;
+}): Promise<{ messages: Message[]; truncated: boolean }> {
+  const db = getDb();
+  const max = READ_LIMIT.adminFilter;
+  const messagesRef = collection(db, 'public_messages');
+
+  const q = prefix
+    ? query(
+        messagesRef,
+        where('recipient', '>=', prefix),
+        where('recipient', '<=', prefix + ''),
+        limit(max)
+      )
+    : query(
+        messagesRef,
+        ...(from ? [where('timestamp', '>=', Timestamp.fromDate(from))] : []),
+        ...(to ? [where('timestamp', '<=', Timestamp.fromDate(to))] : []),
+        orderBy('timestamp', 'desc'),
+        limit(max)
+      );
+
+  const snapshot = await getDocs(q);
+
+  const messages = snapshot.docs.map((d) => {
+    const data = d.data();
+    return {
+      id: d.id,
+      content: data.content,
+      recipient: data.recipient,
+      timestamp: (data.timestamp as Timestamp | undefined)?.toDate(),
+      photo: data.photo,
+      spotifyTrackId: data.spotifyTrackId,
+    } as Message;
+  });
+
+  const inRange = prefix
+    ? messages.filter((m) => {
+        const t = m.timestamp instanceof Date ? m.timestamp.getTime() : null;
+        if (from && (t === null || t < from.getTime())) return false;
+        if (to && (t === null || t > to.getTime())) return false;
+        return true;
+      })
+    : messages;
+
+  inRange.sort(
+    (a, b) =>
+      ((b.timestamp as Date | undefined)?.getTime() ?? 0) -
+      ((a.timestamp as Date | undefined)?.getTime() ?? 0)
+  );
+
+  return { messages: inRange, truncated: snapshot.size >= max };
+}
+
 export async function getRecipientsByFallback(searchTerm?: string): Promise<Recipient[]> {
   const db = getDb();
   let messagesQuery;
