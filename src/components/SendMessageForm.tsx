@@ -448,7 +448,7 @@ export default function SendMessageForm({ content }: { content: SiteContent }) {
                             {/* The picked track plays inline so you hear what
                                 you are attaching before you send it. */}
                             <iframe
-                              title={`Preview of ${spotifyTrack.name} by ${spotifyTrack.artist}`}
+                              title={`Preview of ${spotifyTrack.name}${spotifyTrack.artist ? ` by ${spotifyTrack.artist}` : ''}`}
                               style={{ borderRadius: '12px' }}
                               src={`https://open.spotify.com/embed/track/${encodeURIComponent(spotifyTrack.id)}?utm_source=generator`}
                               width="100%"
@@ -545,9 +545,12 @@ export default function SendMessageForm({ content }: { content: SiteContent }) {
               onChange={(e) => setSpotifyQuery(e.target.value)}
               placeholder={content.sendMusicPlaceholder}
               className="pl-10"
-              aria-label="Search Spotify for a song"
+              aria-label="Search Spotify for a song, or paste a song link"
             />
           </div>
+          <p className="px-6 pt-2 text-xs text-muted-foreground">
+            You can also paste a song link from Spotify (Share &rarr; Copy link).
+          </p>
 
           <div className="max-h-80 space-y-2 overflow-y-auto p-6 pt-2">
             {isSpotifySearching ? (

@@ -1,5 +1,9 @@
 import { NextResponse } from 'next/server';
-import { spotifyGet, spotifyBodySnippet } from '@/lib/spotify';
+import {
+  getTrackFromOEmbed,
+  spotifyGet,
+  spotifyBodySnippet,
+} from '@/lib/spotify';
 
 // No static revalidate here — this is an API route with a module-level process cache.
 // The Cache-Control header on the response handles CDN/browser caching.
@@ -42,6 +46,9 @@ interface FeaturedTrack {
 let cachedTracks: FeaturedTrack[] | null = null;
 let cacheExpiresAt = 0;
 const PROCESS_CACHE_TTL = 24 * 60 * 60 * 1000; // 24 hours
+// Shorter when the public fallback was used, so artist names come back soon
+// after the Web API does.
+const FALLBACK_CACHE_TTL = 60 * 60 * 1000; // 1 hour
 
 /**
  * How many track lookups run at once.
@@ -80,14 +87,17 @@ function mapTrack(track: any): FeaturedTrack | null {
 async function fetchFeaturedTracks(): Promise<{
   tracks: FeaturedTrack[];
   failures: number;
+  usedFallback: boolean;
 }> {
   const collected: FeaturedTrack[] = [];
   let failures = 0;
+  let usedFallback = false;
 
   for (let i = 0; i < FEATURED_TRACK_IDS.length; i += CONCURRENCY) {
     const batch = FEATURED_TRACK_IDS.slice(i, i + CONCURRENCY);
     const settled = await Promise.all(
       batch.map(async (id) => {
+        let triedPublic = false;
         try {
           const res = await spotifyGet(`tracks/${encodeURIComponent(id)}`);
           if (!res.ok) {
@@ -96,12 +106,19 @@ async function fetchFeaturedTracks(): Promise<{
               status: res.status,
               body: spotifyBodySnippet(res.text, 120),
             });
-            return null;
+            usedFallback = true;
+            triedPublic = true;
+            return await getTrackFromOEmbed(id);
           }
           return mapTrack(res.json);
         } catch (e) {
           console.error('Spotify track lookup threw', { id, error: e });
-          return null;
+          // Already tried the public lookup: that is what threw.
+          if (triedPublic) return null;
+          // Missing credentials or a token failure: the public lookup needs
+          // neither.
+          usedFallback = true;
+          return getTrackFromOEmbed(id).catch(() => null);
         }
       })
     );
@@ -112,14 +129,15 @@ async function fetchFeaturedTracks(): Promise<{
     }
   }
 
-  return { tracks: collected, failures };
+  return { tracks: collected, failures, usedFallback };
 }
 
 function cachedResponse(tracks: FeaturedTrack[], cacheState: string) {
   const response = NextResponse.json({ tracks });
+  const maxAge = Math.max(60, Math.round((cacheExpiresAt - Date.now()) / 1000));
   response.headers.set(
     'Cache-Control',
-    'public, s-maxage=86400, stale-while-revalidate=86400'
+    `public, s-maxage=${maxAge}, stale-while-revalidate=${maxAge}`
   );
   response.headers.set('X-Cache', cacheState);
   return response;
@@ -132,7 +150,7 @@ export async function GET() {
       return cachedResponse(cachedTracks, 'HIT');
     }
 
-    const { tracks, failures } = await fetchFeaturedTracks();
+    const { tracks, failures, usedFallback } = await fetchFeaturedTracks();
 
     // Nothing came back at all: the token or the API is the problem, not the
     // individual songs. Say so rather than caching an empty list for a day.
@@ -141,7 +159,7 @@ export async function GET() {
       return NextResponse.json(
         {
           error:
-            'Could not load featured songs from Spotify. Search still works.',
+            'Could not load songs from Spotify right now. Please try again shortly.',
         },
         { status: 502 }
       );
@@ -155,7 +173,7 @@ export async function GET() {
 
     // Update process-level cache
     cachedTracks = tracks;
-    cacheExpiresAt = Date.now() + PROCESS_CACHE_TTL;
+    cacheExpiresAt = Date.now() + (usedFallback ? FALLBACK_CACHE_TTL : PROCESS_CACHE_TTL);
 
     return cachedResponse(tracks, 'MISS');
   } catch (error) {

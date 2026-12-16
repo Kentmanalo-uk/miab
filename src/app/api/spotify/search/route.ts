@@ -1,5 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { spotifyGet, spotifyBodySnippet } from '@/lib/spotify';
+import {
+  getTrackFromOEmbed,
+  parseSpotifyTrackId,
+  spotifyGet,
+  spotifyBodySnippet,
+} from '@/lib/spotify';
 
 // Process-level cache: query string → { tracks, expiresAt }
 // Identical searches within the same server process cost zero Spotify API calls.
@@ -24,6 +29,25 @@ export async function GET(request: NextRequest) {
 
   if (!query) {
     return NextResponse.json({ error: 'Query parameter is required' }, { status: 400 });
+  }
+
+  // A pasted song link names one exact track, so it needs no search, and the
+  // public lookup works even while the Web API refuses us. Handled before the
+  // cache because its key is lower-cased and track ids are case-sensitive.
+  const linkedId = parseSpotifyTrackId(query);
+  if (linkedId) {
+    try {
+      const track = await getTrackFromOEmbed(linkedId);
+      const res = NextResponse.json({ tracks: track ? [track] : [] });
+      res.headers.set('Cache-Control', 'public, s-maxage=900, stale-while-revalidate=900');
+      return res;
+    } catch (error) {
+      console.error('Spotify link lookup failed:', error);
+      return NextResponse.json(
+        { error: 'Could not open that Spotify link. Please try again shortly.' },
+        { status: 502 }
+      );
+    }
   }
 
   const cacheKey = query.toLowerCase().trim();
@@ -61,7 +85,7 @@ export async function GET(request: NextRequest) {
       const response = NextResponse.json(
         {
           error: searchResponse.status === 403
-            ? 'Spotify rejected this server request temporarily. Please try again shortly.'
+            ? 'Song search is unavailable right now. You can still paste a Spotify song link, or clear the box to pick a featured song.'
             : 'Failed to search tracks on Spotify.',
         },
         { status: searchResponse.status === 403 ? 503 : searchResponse.status }

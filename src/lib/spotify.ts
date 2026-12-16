@@ -105,6 +105,10 @@ export async function getAccessToken() {
 export async function spotifyGet(
   path: string
 ): Promise<{ ok: boolean; status: number; json: any | null; text: string }> {
+  if (Date.now() < apiBlockedUntil) {
+    return { ok: false, status: 403, json: null, text: PREMIUM_REQUIRED };
+  }
+
   const token = await getAccessToken();
   const response = await fetch(`https://api.spotify.com/v1/${path}`, {
     headers: { Authorization: `Bearer ${token}` },
@@ -112,7 +116,61 @@ export async function spotifyGet(
     signal: timeoutSignal(SPOTIFY_TIMEOUT_MS),
   });
   const { json, text } = await readBody(response);
+  if (response.status === 403 && /premium subscription required/i.test(text)) {
+    apiBlockedUntil = Date.now() + API_BLOCK_MS;
+  }
   return { ok: response.ok, status: response.status, json, text };
+}
+
+/**
+ * Spotify only serves the Web API while the account that owns the app has an
+ * active Premium subscription. Without one, tokens are still issued but every
+ * request answers 403. That is an account state, not a glitch, so stop asking
+ * for a few minutes instead of repeating the refused call for every visitor.
+ * The API is retried after that, so search returns by itself once fixed.
+ */
+const PREMIUM_REQUIRED = 'Active premium subscription required for the owner of the app.';
+const API_BLOCK_MS = 10 * 60 * 1000;
+let apiBlockedUntil = 0;
+
+export interface SpotifyTrackSummary {
+  id: string;
+  name: string;
+  artist: string;
+  albumArt: string;
+}
+
+/** The track id in a pasted Spotify song link or URI, or null. */
+export function parseSpotifyTrackId(input: string): string | null {
+  const match = input
+    .trim()
+    .match(
+      /^(?:spotify:track:|(?:https?:\/\/)?open\.spotify\.com\/(?:intl-[a-z-]+\/)?(?:embed\/)?track\/)([A-Za-z0-9]{22})(?![A-Za-z0-9])/i
+    );
+  return match ? match[1] : null;
+}
+
+/**
+ * Title and cover for one track from Spotify's public oEmbed endpoint, which
+ * needs no token and so keeps working when the Web API is refused. It does not
+ * report the artist. Returns null when the track does not exist.
+ */
+export async function getTrackFromOEmbed(
+  id: string
+): Promise<SpotifyTrackSummary | null> {
+  const trackUrl = `https://open.spotify.com/track/${id}`;
+  const response = await fetch(
+    `https://open.spotify.com/oembed?url=${encodeURIComponent(trackUrl)}`,
+    { cache: 'no-store', signal: timeoutSignal(SPOTIFY_TIMEOUT_MS) }
+  );
+  const { json, text } = await readBody(response);
+  if (response.status === 400 || response.status === 404) return null;
+  if (!response.ok || !json?.title) {
+    throw new Error(
+      `Spotify oEmbed failed (HTTP ${response.status}): ${snippet(text, 120)}`
+    );
+  }
+  return { id, name: json.title, artist: '', albumArt: json.thumbnail_url || '' };
 }
 
 export { snippet as spotifyBodySnippet };
