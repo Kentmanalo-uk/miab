@@ -12,6 +12,9 @@ const searchCache = new Map<string, { tracks: unknown[]; expiresAt: number }>();
 const CACHE_TTL = 15 * 60 * 1000; // 15 minutes
 const MAX_CACHE_ENTRIES = 200;     // LRU-style cap
 
+const SEARCH_UNAVAILABLE =
+  'Song search is unavailable right now. You can still paste a Spotify song link, or clear the box to pick a featured song.';
+
 function pruneSearchCache() {
   if (searchCache.size <= MAX_CACHE_ENTRIES) return;
   // Delete the oldest 20% when over capacity
@@ -85,7 +88,7 @@ export async function GET(request: NextRequest) {
       const response = NextResponse.json(
         {
           error: searchResponse.status === 403
-            ? 'Song search is unavailable right now. You can still paste a Spotify song link, or clear the box to pick a featured song.'
+            ? SEARCH_UNAVAILABLE
             : 'Failed to search tracks on Spotify.',
         },
         { status: searchResponse.status === 403 ? 503 : searchResponse.status }
@@ -123,7 +126,7 @@ export async function GET(request: NextRequest) {
       res.headers.set('X-Cache', 'STALE-ERROR');
       return res;
     }
-    const msg = error instanceof Error ? error.message : 'Unknown server error';
-    return NextResponse.json({ error: msg }, { status: 500 });
+    // The cause is logged above; visitors get what they can do instead.
+    return NextResponse.json({ error: SEARCH_UNAVAILABLE }, { status: 503 });
   }
 }
